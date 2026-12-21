@@ -194,7 +194,7 @@ public class ReportExportService {
 
             Row headerRow = sheet.createRow(0);
             for (int i = 0; i < headers.size(); i++) {
-                Cell cell = headerRow.createCell(i);
+                org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(i);
                 cell.setCellValue(headers.get(i));
                 cell.setCellStyle(headerStyle);
             }
