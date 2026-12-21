@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <th:block th:with="pageTitle='Borrowings'"></th:block>
+</head>
+<body>
+<div layout:fragment="content" class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Borrowings &amp; Circulation</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Issue books to members, track due dates, and process returns.</p>
+        </div>
+        <button sec:authorize="hasRole('ADMIN')" type="button"
+                onclick="document.getElementById('issue-modal').classList.remove('hidden')"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition">
+            <i data-lucide="book-up" class="w-4 h-4"></i> Issue Book
+        </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="borrow-search-input" type="search" name="q" th:value="${query}"
+                   placeholder="Search by book title, member name, or ISBN..."
+                   hx-get="/borrowings"
+                   hx-trigger="keyup changed delay:250ms, search"
+                   hx-target="#borrowing-results"
+                   hx-include="#borrow-status-select"
+                   class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+        </div>
+        <select id="borrow-status-select" name="status"
+                hx-get="/borrowings"
+                hx-trigger="change"
+                hx-target="#borrowing-results"
+                hx-include="#borrow-search-input"
+                class="px-4 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500">
+            <option value="ALL" th:selected="${selectedStatus == 'ALL'}">All Statuses</option>
+            <option value="ISSUED" th:selected="${selectedStatus == 'ISSUED'}">Issued</option>
+            <option value="OVERDUE" th:selected="${selectedStatus == 'OVERDUE'}">Overdue</option>
+            <option value="RETURNED" th:selected="${selectedStatus == 'RETURNED'}">Returned</option>
+        </select>
+    </div>
+
+    <!-- Table Fragment -->
+    <div id="borrowing-results" th:fragment="borrowingTableFragment">
+        <div th:if="${#lists.isEmpty(borrowings)}" class="glass-card rounded-2xl p-12 text-center text-sm text-slate-500">
+            No borrowing records found.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(borrowings)}" class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <tr>
+                        <th class="px-5 py-3.5">Book</th>
+                        <th class="px-5 py-3.5">Member</th>
+                        <th class="px-5 py-3.5">Issue Date</th>
+                        <th class="px-5 py-3.5">Due Date</th>
+                        <th class="px-5 py-3.5">Return Date</th>
+                        <th class="px-5 py-3.5">Status</th>
+                        <th sec:authorize="hasRole('ADMIN')" class="px-5 py-3.5 text-right">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                    <tr th:each="b : ${borrowings}" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
+                        <td class="px-5 py-3.5 font-semibold text-slate-900 dark:text-white" th:text="${b.book.title}">Book</td>
+                        <td class="px-5 py-3.5 text-slate-600 dark:text-slate-300" th:text="${b.member.fullName}">Member</td>
+                        <td class="px-5 py-3.5 text-xs text-slate-500" th:text="${b.issueDate}">2026-12-01</td>
+                        <td class="px-5 py-3.5 text-xs text-slate-500" th:text="${b.dueDate}">2026-12-08</td>
+                        <td class="px-5 py-3.5 text-xs text-slate-500" th:text="${b.returnDate ?: '-'}">-</td>
+                        <td class="px-5 py-3.5" th:with="eff=${b.effectiveStatus.name()}">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                                  th:classappend="${eff == 'RETURNED'} ? 'bg-emerald-500/15 text-emerald-400' : (${eff == 'OVERDUE'} ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400')"
+                                  th:text="${eff}">ISSUED</span>
+                        </td>
+                        <td sec:authorize="hasRole('ADMIN')" class="px-5 py-3.5 text-right">
+                            <form th:if="${b.status.name() != 'RETURNED'}"
+                                  th:action="@{/borrowings/{id}/return(id=${b.id})}" method="post" class="inline">
+                                <button type="submit"
+                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                                    Mark Returned
+                                </button>
+                            </form>
+                            <span th:if="${b.status.name() == 'RETURNED'}" class="text-xs text-slate-400">Completed</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Issue Book Modal -->
+    <div id="issue-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold">Issue Book</h3>
+                <button type="button" onclick="document.getElementById('issue-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form th:action="@{/borrowings/issue}" method="post" class="p-6 space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Select Member *</label>
+                    <select name="memberId" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500">
+                        <option value="">-- Choose active member --</option>
+                        <option th:each="m : ${activeMembers}" th:value="${m.id}" th:text="${m.fullName + ' (' + m.membershipType + ')'}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Select Available Book *</label>
+                    <select name="bookId" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500">
+                        <option value="">-- Choose available book --</option>
+                        <option th:each="bk : ${availableBooks}" th:value="${bk.id}" th:text="${bk.title + ' (' + bk.available + ' avail)'}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Custom Due Date (optional, defaults to +<span th:text="${librarySettings.borrowDays}">7</span> days)</label>
+                    <input type="date" name="dueDate" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('issue-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Issue Book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

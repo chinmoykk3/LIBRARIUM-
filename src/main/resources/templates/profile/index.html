@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <th:block th:with="pageTitle='Profile'"></th:block>
+</head>
+<body>
+<div layout:fragment="content" class="max-w-3xl space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Account Profile</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Update your personal details or change your password.</p>
+    </div>
+
+    <div class="glass-card rounded-2xl p-6 flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg"
+             th:text="${user.initials}">LA</div>
+        <div>
+            <div class="text-lg font-bold text-slate-900 dark:text-white" th:text="${user.fullName}">Name</div>
+            <div class="text-xs text-slate-400" th:text="'@' + ${user.username} + ' · Role: ' + ${user.role}">@admin</div>
+        </div>
+    </div>
+
+    <form th:action="@{/profile/update}" method="post" class="glass-card rounded-2xl p-6 space-y-4 text-sm">
+        <h2 class="text-sm font-bold">Profile Details</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
+                <input name="fullName" th:value="${user.fullName}" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Email</label>
+                <input name="email" type="email" th:value="${user.email}" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+            </div>
+        </div>
+        <div class="flex justify-end">
+            <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Update Profile</button>
+        </div>
+    </form>
+
+    <form th:action="@{/profile/password}" method="post" class="glass-card rounded-2xl p-6 space-y-4 text-sm">
+        <h2 class="text-sm font-bold">Change Password</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Current Password</label>
+                <input name="currentPassword" type="password" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">New Password</label>
+                <input name="newPassword" type="password" minlength="6" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Confirm Password</label>
+                <input name="confirmPassword" type="password" minlength="6" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+            </div>
+        </div>
+        <div class="flex justify-end">
+            <button type="submit" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Change Password</button>
+        </div>
+    </form>
+</div>
+</body>
+</html>

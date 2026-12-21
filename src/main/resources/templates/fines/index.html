@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <th:block th:with="pageTitle='Fines'"></th:block>
+</head>
+<body>
+<div layout:fragment="content" class="space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Fines &amp; Late Fees</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">
+            Automatically calculated at <span th:text="${librarySettings.currencySymbol + librarySettings.finePerDay}">₹5</span> per late day.
+        </p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-card rounded-2xl p-5">
+            <div class="text-xs text-slate-400">Total Fines</div>
+            <div class="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white"
+                 th:text="${librarySettings.currencySymbol + summary.totalFines}">₹0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+            <div class="text-xs text-slate-400">Collected</div>
+            <div class="mt-1.5 text-2xl font-bold text-emerald-400"
+                 th:text="${librarySettings.currencySymbol + summary.collectedFines}">₹0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+            <div class="text-xs text-slate-400">Pending Collection</div>
+            <div class="mt-1.5 text-2xl font-bold text-rose-400"
+                 th:text="${librarySettings.currencySymbol + summary.pendingFines}">₹0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+            <div class="text-xs text-slate-400">Active Overdue Items</div>
+            <div class="mt-1.5 text-2xl font-bold text-amber-400" th:text="${summary.overdueCount}">0</div>
+        </div>
+    </div>
+
+    <!-- Fine Ledger -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div th:if="${#lists.isEmpty(fines)}" class="p-12 text-center text-sm text-slate-500">
+            No late fees or overdue items recorded.
+        </div>
+        <div th:if="${!#lists.isEmpty(fines)}" class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr>
+                    <th class="px-5 py-3.5">Book</th>
+                    <th class="px-5 py-3.5">Member</th>
+                    <th class="px-5 py-3.5">Due Date</th>
+                    <th class="px-5 py-3.5">Late Days</th>
+                    <th class="px-5 py-3.5">Fine Amount</th>
+                    <th class="px-5 py-3.5">Payment Status</th>
+                    <th sec:authorize="hasRole('ADMIN')" class="px-5 py-3.5 text-right">Action</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr th:each="f : ${fines}" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
+                    <td class="px-5 py-3.5 font-semibold text-slate-900 dark:text-white" th:text="${f.book.title}">Book</td>
+                    <td class="px-5 py-3.5 text-slate-600 dark:text-slate-300" th:text="${f.member.fullName}">Member</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-500" th:text="${f.dueDate}">2026-12-01</td>
+                    <td class="px-5 py-3.5 text-xs font-semibold text-rose-400" th:text="${f.lateDays + ' day(s)'}">4 day(s)</td>
+                    <td class="px-5 py-3.5 font-bold" th:text="${librarySettings.currencySymbol + f.fineAmount}">₹20</td>
+                    <td class="px-5 py-3.5">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                              th:classappend="${f.finePaid} ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'"
+                              th:text="${f.finePaid ? 'Paid' : 'Unpaid'}">Unpaid</span>
+                    </td>
+                    <td sec:authorize="hasRole('ADMIN')" class="px-5 py-3.5 text-right">
+                        <form th:if="${!f.finePaid && f.fineAmount.signum() > 0}"
+                              th:action="@{/fines/{id}/pay(id=${f.id})}" method="post" class="inline">
+                            <button type="submit"
+                                    class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                Mark Paid
+                            </button>
+                        </form>
+                        <span th:if="${f.finePaid}" class="text-xs text-slate-400">Settled</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

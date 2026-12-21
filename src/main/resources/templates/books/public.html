@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${book.title + ' · ' + librarySettings.libraryName}">Book Card</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+<div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-800 p-7 shadow-2xl space-y-5">
+    <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400" th:text="${librarySettings.libraryName}">Librarium</span>
+        <span class="px-3 py-1 rounded-full text-xs font-semibold"
+              th:classappend="${book.available > 0} ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'"
+              th:text="${book.available > 0 ? 'Available (' + book.available + ' of ' + book.quantity + ')' : 'All Copies Borrowed'}">Available</span>
+    </div>
+
+    <div class="flex gap-5 items-start">
+        <img th:if="${book.coverUrl != null}" th:src="${book.coverUrl}" alt="Cover"
+             class="w-24 h-36 rounded-xl object-cover border border-slate-700 shrink-0"/>
+        <div th:if="${book.coverUrl == null}"
+             class="w-24 h-36 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+            <i data-lucide="book-open" class="w-8 h-8"></i>
+        </div>
+        <div class="space-y-2">
+            <h1 class="text-xl font-bold text-white" th:text="${book.title}">Title</h1>
+            <p class="text-sm text-slate-300" th:text="'by ' + ${book.author}">Author</p>
+            <div class="flex flex-wrap gap-2 pt-1 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300" th:text="${book.category}">Category</span>
+                <span th:if="${book.publishedYear != null}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300" th:text="${book.publishedYear}">2020</span>
+                <span th:if="${book.shelfLocation != null}" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300" th:text="'Shelf ' + ${book.shelfLocation}">Shelf A-101</span>
+            </div>
+        </div>
+    </div>
+
+    <p th:if="${book.description != null && !book.description.isBlank()}"
+       class="text-sm text-slate-400 leading-relaxed" th:text="${book.description}">Description</p>
+
+    <div class="pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <span class="font-mono" th:text="'ISBN: ' + ${book.isbn}">ISBN</span>
+        <a th:href="@{/books}" class="text-indigo-400 hover:underline font-medium">Go to Catalog →</a>
+    </div>
+</div>
+<script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

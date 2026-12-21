@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <th:block th:with="pageTitle='Members'"></th:block>
+</head>
+<body>
+<div layout:fragment="content" class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Members Directory</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Manage student, faculty, standard, and premium library memberships.</p>
+        </div>
+        <button sec:authorize="hasRole('ADMIN')" type="button" onclick="openMemberModal()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Add Member
+        </button>
+    </div>
+
+    <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="member-search-input" type="search" name="q" th:value="${query}"
+                   placeholder="Search members by name, email, or phone..."
+                   hx-get="/members"
+                   hx-trigger="keyup changed delay:250ms, search"
+                   hx-target="#member-results"
+                   hx-include="#member-type-select"
+                   class="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+        </div>
+        <select id="member-type-select" name="type"
+                hx-get="/members"
+                hx-trigger="change"
+                hx-target="#member-results"
+                hx-include="#member-search-input"
+                class="px-4 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500">
+            <option value="">All Memberships</option>
+            <option th:each="mt : ${membershipTypes}" th:value="${mt}" th:text="${mt}" th:selected="${mt == selectedType}"></option>
+        </select>
+    </div>
+
+    <div id="member-results" th:fragment="memberTableFragment">
+        <div th:if="${#lists.isEmpty(members)}" class="glass-card rounded-2xl p-12 text-center text-sm text-slate-500">
+            No members found.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(members)}" class="glass-card rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <tr>
+                        <th class="px-5 py-3.5">Member</th>
+                        <th class="px-5 py-3.5">Contact</th>
+                        <th class="px-5 py-3.5">Membership</th>
+                        <th class="px-5 py-3.5">Joined</th>
+                        <th class="px-5 py-3.5">Status</th>
+                        <th sec:authorize="hasRole('ADMIN')" class="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                    <tr th:each="m : ${members}" class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-400 flex items-center justify-center font-bold text-xs"
+                                     th:text="${m.initials}">AS</div>
+                                <div>
+                                    <div class="font-semibold text-slate-900 dark:text-white" th:text="${m.fullName}">Name</div>
+                                    <div class="text-xs text-slate-500" th:text="${m.address ?: '-'}">Address</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-5 py-3.5 text-xs">
+                            <div class="text-slate-800 dark:text-slate-200" th:text="${m.email}">Email</div>
+                            <div class="text-slate-500" th:text="${m.phone ?: '-'}">Phone</div>
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400"
+                                  th:text="${m.membershipType}">STUDENT</span>
+                        </td>
+                        <td class="px-5 py-3.5 text-xs text-slate-500" th:text="${m.joinDate}">2026-01-01</td>
+                        <td class="px-5 py-3.5">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                                  th:classappend="${m.active} ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-500/15 text-slate-400'"
+                                  th:text="${m.active ? 'Active' : 'Inactive'}">Active</span>
+                        </td>
+                        <td sec:authorize="hasRole('ADMIN')" class="px-5 py-3.5 text-right">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" title="Edit"
+                                        th:data-id="${m.id}"
+                                        th:data-name="${m.fullName}"
+                                        th:data-email="${m.email}"
+                                        th:data-phone="${m.phone}"
+                                        th:data-address="${m.address}"
+                                        th:data-type="${m.membershipType}"
+                                        th:data-joindate="${m.joinDate}"
+                                        th:data-active="${m.active}"
+                                        onclick="editMemberFromBtn(this)"
+                                        class="p-2 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-amber-500/10 transition">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post"
+                                      onsubmit="return confirm('Delete this member?');" class="inline">
+                                    <button type="submit" title="Delete"
+                                            class="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Member Modal -->
+    <div id="member-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="member-modal-title" class="text-base font-bold">Add Member</h3>
+                <button type="button" onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form th:action="@{/members/save}" method="post" class="p-6 space-y-4 text-sm">
+                <input type="hidden" id="member-id" name="id"/>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Full Name *</label>
+                        <input id="member-name" name="fullName" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Email *</label>
+                        <input id="member-email" name="email" type="email" required class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Phone</label>
+                        <input id="member-phone" name="phone" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Membership Type</label>
+                        <select id="member-type" name="membershipType" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500">
+                            <option th:each="mt : ${membershipTypes}" th:value="${mt}" th:text="${mt}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Join Date</label>
+                        <input id="member-joindate" name="joinDate" type="date" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Status</label>
+                        <select id="member-active" name="active" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500">
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Address</label>
+                    <input id="member-address" name="address" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-500"/>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Save Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+    function openMemberModal() {
+        document.getElementById('member-modal-title').textContent = 'Add Member';
+        document.getElementById('member-id').value = '';
+        document.getElementById('member-name').value = '';
+        document.getElementById('member-email').value = '';
+        document.getElementById('member-phone').value = '';
+        document.getElementById('member-address').value = '';
+        document.getElementById('member-type').value = 'STANDARD';
+        document.getElementById('member-joindate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('member-active').value = 'true';
+        document.getElementById('member-modal').classList.remove('hidden');
+    }
+
+    function editMemberFromBtn(btn) {
+        const d = btn.dataset;
+        document.getElementById('member-modal-title').textContent = 'Edit Member';
+        document.getElementById('member-id').value = d.id || '';
+        document.getElementById('member-name').value = d.name || '';
+        document.getElementById('member-email').value = d.email || '';
+        document.getElementById('member-phone').value = d.phone || '';
+        document.getElementById('member-address').value = d.address || '';
+        document.getElementById('member-type').value = d.type || 'STANDARD';
+        document.getElementById('member-joindate').value = d.joindate || '';
+        document.getElementById('member-active').value = d.active || 'true';
+        document.getElementById('member-modal').classList.remove('hidden');
+    }
+
+    function closeMemberModal() {
+        document.getElementById('member-modal').classList.add('hidden');
+    }
+</script>
+</th:block>
+</body>
+</html>
